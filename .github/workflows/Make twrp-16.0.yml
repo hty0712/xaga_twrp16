@@ -17,24 +17,36 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
-    - name: Remove Useless Package
-      run: |
-        docker rmi `docker images -q` || true
-        sudo rm -rf /usr/share/dotnet /etc/mysql /etc/php /etc/sudo apt/sources.list.d
-        sudo apt -y purge azure-cli ghc* zulu* hhvm llvm* firefox google* dotnet* powershell openjdk* mysql* php*
-        sudo apt -y autoremove --purge
-        sudo apt -y autoclean
-        sudo apt clean
-    - name: Maximize Build Space
-      uses: easimon/maximize-build-space@master
-      with:
-        root-reserve-mb: 1024
-        swap-size-mb: 10240
-        remove-dotnet: 'true'
-        temp-reserve-mb: 1024
-        remove-android: 'true'
-        remove-haskell: 'true'
 
+    - name: Free Disk Space (Ubuntu)
+      uses: jlumbroso/free-disk-space@main
+      with:
+        # these default to true — turn off whatever you actually need
+        android: true
+        dotnet: true
+        haskell: true
+        large-packages: true
+        docker-images: true
+
+        # these default to FALSE, because their failures are hard to
+        # trace back to this action — see the FAQ below before enabling
+        preinstalled-runtimes: false
+        swap-storage: false
+    - name: Install build dependencies
+        shell: bash
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ca-certificates curl flex \
+            g++-multilib gcc-multilib git gnupg gperf imagemagick \
+            kmod \
+            lib32ncurses-dev lib32readline-dev lib32z1-dev libelf-dev \
+            liblz4-tool libncurses-dev libssl-dev libxml2-utils lz4 lzop \
+            pngcrush repo rsync schedtool squashfs-tools unzip x11proto-core-dev \
+            xsltproc zip zlib1g-dev zstd
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
     - name: Check Out
       uses: actions/checkout@main
 
