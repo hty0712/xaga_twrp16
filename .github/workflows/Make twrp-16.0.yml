@@ -1,0 +1,87 @@
+name: Make twrp-16.0
+
+on:
+  workflow_dispatch:
+
+env:
+  # TWRP 16.0 源码清单（基于 AOSP android-16.0.0_r1）
+  TWRP_MANIFEST: https://github.com/TWRP-Test/platform_manifest_twrp_aosp.git
+  TWRP_BRANCH: twrp-16.0
+  # 设备树仓库/分支：移植完成后请把本仓库推到下面这个分支，或改成你自己的仓库
+  DEVICE_TREE: https://github.com/YuKongA/device_xiaomi_xaga-TWRP.git
+  DEVICE_BRANCH: twrp-16.0_5.10.66
+  DEVICE_PATH: device/xiaomi/xaga
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+    - name: Remove Useless Package
+      run: |
+        docker rmi `docker images -q` || true
+        sudo rm -rf /usr/share/dotnet /etc/mysql /etc/php /etc/sudo apt/sources.list.d
+        sudo apt -y purge azure-cli ghc* zulu* hhvm llvm* firefox google* dotnet* powershell openjdk* mysql* php*
+        sudo apt -y autoremove --purge
+        sudo apt -y autoclean
+        sudo apt clean
+    - name: Maximize Build Space
+      uses: easimon/maximize-build-space@master
+      with:
+        root-reserve-mb: 1024
+        swap-size-mb: 10240
+        remove-dotnet: 'true'
+        temp-reserve-mb: 1024
+        remove-android: 'true'
+        remove-haskell: 'true'
+
+    - name: Check Out
+      uses: actions/checkout@main
+
+    - name: Set Variables
+      run: |
+        echo "date=$(date +%F)" >> $GITHUB_OUTPUT
+      id: var
+
+    - name: Prepare Environment
+      run: |
+        export HOME=${GITHUB_WORKSPACE}
+        cd ${GITHUB_WORKSPACE}
+        sudo apt -y install git aria2
+        git clone https://gitlab.com/OrangeFox/misc/scripts
+        cd scripts
+        sudo bash setup/android_build_env.sh
+        sudo bash setup/install_android_sdk.sh || true
+
+    - name: Init Repo
+      run: |
+        mkdir -p ${GITHUB_WORKSPACE}/workspace
+        cd ${GITHUB_WORKSPACE}/workspace
+        git config --global user.name "xaga twrp16 builder"
+        git config --global user.email "builder@example.com"
+        repo init --depth=1 -u ${TWRP_MANIFEST} -b ${TWRP_BRANCH}
+
+    - name: Repo Sync
+      run: |
+        cd ${GITHUB_WORKSPACE}/workspace
+        repo sync -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
+        ls -al
+
+    - name: Clone Device Tree
+      run: |
+        cd ${GITHUB_WORKSPACE}/workspace
+        mkdir -p ${DEVICE_PATH}
+        git clone ${DEVICE_TREE} -b ${DEVICE_BRANCH} ${DEVICE_PATH}
+
+    - name: Building
+      run: |
+        cd ${GITHUB_WORKSPACE}/workspace
+        source build/envsetup.sh
+        lunch twrp_xaga-eng
+        mka vendorbootimage -j$(nproc --all)
+
+    - name: Upload Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: xaga_twrp-16.0
+        path: workspace/out/target/product/xaga/*.img
