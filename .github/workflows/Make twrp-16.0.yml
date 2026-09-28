@@ -1,107 +1,154 @@
-name: Make twrp-16.0
+name: TWRP 16 Builder (xaga)
+
+
 
 on:
   workflow_dispatch:
-
-env:
-  # TWRP 16.0 源码清单（基于 AOSP android-16.0.0_r1）
-  TWRP_MANIFEST: https://github.com/TWRP-Test/platform_manifest_twrp_aosp.git
-  TWRP_BRANCH: twrp-16.0
-  # 设备树仓库/分支：移植完成后请把本仓库推到下面这个分支，或改成你自己的仓库
-  DEVICE_TREE: https://github.com/YuKongA/device_xiaomi_xaga-TWRP.git
-  DEVICE_BRANCH: twrp-16.0_5.10.66
-  DEVICE_PATH: device/xiaomi/xaga
+    inputs:
+      MANIFEST_URL:
+        description: "TWRP manifest url"
+        required: true
+        default: "https://github.com/TWRP-Test/platform_manifest_twrp_aosp"
+      MANIFEST_BRANCH:
+        description: "TWRP branch"
+        required: true
+        default: "twrp-16.0"
+      DEVICE_PATH:
+        description: "Device path under device/"
+        required: true
+        default: "xiaomi/xaga"
+      DEVICE_NAME:
+        description: "Device name"
+        required: true
+        default: "xaga"
+      LUNCH_TARGET:
+        description: "Full lunch target"
+        required: true
+        default: "twrp_xaga-eng"
+      BUILD_PARTITION:
+        description: "Build partition"
+        required: true
+        default: "vendorboot"
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
-
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
+      - name: Free disk space
+        uses: rokibhasansagar/slimhub_actions@main
 
-    - name: Free Disk Space (Ubuntu)
-      uses: jlumbroso/free-disk-space@main
-      with:
-        # these default to true — turn off whatever you actually need
-        android: true
-        dotnet: true
-        haskell: true
-        large-packages: true
-        docker-images: true
+      - name: Maximize build space
+        uses: easimon/maximize-build-space@master
+        with:
+          remove-dotnet: 'true'
+          remove-android: 'true'
+          remove-haskell: 'true'
+          remove-codeql: 'true'
 
-        # these default to FALSE, because their failures are hard to
-        # trace back to this action — see the FAQ below before enabling
-        preinstalled-runtimes: false
-        swap-storage: false
-    - name: Install build dependencies
-      shell: bash
-      run: |
-        set -euxo pipefail
-        sudo apt-get update
-        sudo apt-get install -y --no-install-recommends \
-          bc bison build-essential ca-certificates curl flex \
-          g++-multilib gcc-multilib git gnupg gperf imagemagick \
-          kmod \
-          lib32ncurses-dev lib32readline-dev lib32z1-dev libelf-dev \
-          liblz4-tool libncurses-dev libssl-dev libxml2-utils lz4 lzop \
-          pngcrush repo rsync schedtool squashfs-tools unzip x11proto-core-dev \
-          xsltproc zip zlib1g-dev zstd
-        sudo apt-get clean
-        sudo rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
-    - name: Check Out
-      uses: actions/checkout@main
+      # Checked out AFTER maximize-build-space: that action remounts the
+      # workspace onto a new filesystem and discards anything already there,
+      # which is why an earlier checkout vanished before "Install device tree".
+      - name: Check out device tree
+        uses: actions/checkout@v4
+        with:
+          path: device_tree
 
-    - name: Set Variables
-      run: |
-        echo "date=$(date +%F)" >> $GITHUB_OUTPUT
-      id: var
+      - name: Setup ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          create-symlink: true
+          max-size: 5G
 
-    - name: Prepare Environment
-      run: |
-        export HOME=${GITHUB_WORKSPACE}
-        cd ${GITHUB_WORKSPACE}
-        sudo apt -y install git aria2
-        git clone https://gitlab.com/OrangeFox/misc/scripts
-        cd scripts
-        sudo bash setup/android_build_env.sh
-        sudo bash setup/install_android_sdk.sh || true
+      # A GitHub runner has 16 GB of RAM. Soong's analysis phase for a full
+      # AOSP 16 tree peaked at 15.4 GB when measured on the local builder, so
+      # zram is not optional here - without it the runner OOM-kills soong_build
+      # exactly as the 15 GB VM did.
+      - name: Setup zram
+        run: |
+          # linux-modules-extra is only installed if zram is not already
+          # available. Installing it regenerates an initramfs on a root
+          # filesystem that maximize-build-space has already shrunk, and that
+          # has filled the disk mid-step:
+          #   cp: error copying '/lib/x86_64-linux-gnu/libcrypto.so.3' ...
+          #       No space left on device
+          # On current runners zram is a built-in module and the package is
+          # unnecessary.
+          df -h /
+          sudo apt-get install -y --no-install-recommends zram-tools
+          if ! sudo modprobe zram; then
+            sudo apt-get install -y --no-install-recommends \
+              linux-modules-extra-$(uname -r)
+            sudo modprobe zram
+          fi
+          sudo sed -i 's/^#\?PERCENT=.*/PERCENT=90/' /etc/default/zramswap
+          sudo sed -i 's/^#\?PRIORITY=.*/PRIORITY=1000/' /etc/default/zramswap
+          sudo systemctl restart zramswap
+          zramctl
+          free -h
 
-    - name: Init Repo
-      run: |
-        mkdir -p ${GITHUB_WORKSPACE}/workspace
-        cd ${GITHUB_WORKSPACE}/workspace
-        git config --global user.name "xaga twrp16 builder"
-        git config --global user.email "builder@example.com"
-        repo init --depth=1 -u ${TWRP_MANIFEST} -b ${TWRP_BRANCH}
+      - name: Setup environment
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          sudo apt-get update
+          sudo apt-get install -y repo lz4 cpio python3
+          git config --global user.name "${{ github.actor }}"
+          git config --global user.email "${{ github.actor }}@users.noreply.github.com"
 
-    - name: Repo Sync
-      run: |
-        cd ${GITHUB_WORKSPACE}/workspace
-        repo sync \
-          -c \
-          --fail-fast \
-          --force-sync \
-          --no-clone-bundle \
-          --no-tags \
-          --optimized-fetch \
-          --prune \
-          -j2
-        ls -al
+      - name: Sync source
+        run: |
+          repo init -u ${{ inputs.MANIFEST_URL }} -b ${{ inputs.MANIFEST_BRANCH }} --depth=1
+          (while true; do echo "$(date +%T) syncing..."; sleep 60; done) &
+          TIP=$!
+          repo sync -c -j$(nproc) --no-clone-bundle --no-tags --force-sync
+          kill $TIP || true
 
-    - name: Clone Device Tree
-      run: |
-        cd ${GITHUB_WORKSPACE}/workspace
-        mkdir -p ${DEVICE_PATH}
-        git clone ${DEVICE_TREE} -b ${DEVICE_BRANCH} ${DEVICE_PATH}
+      - name: Install device tree
+        run: |
+          mkdir -p device/${{ inputs.DEVICE_PATH }}
+          rsync -a --exclude '.git' --exclude '.github' \
+            "$GITHUB_WORKSPACE/device_tree/" "device/${{ inputs.DEVICE_PATH }}/"
+          # The checkout sits inside the build root, so kati would parse its
+          # Android.mk a second time and fail with
+          #   error: device_tree: MODULE.TARGET.EXECUTABLES.piano_qseecomd
+          #          already defined by device/xiaomi/piano
+          rm -rf "$GITHUB_WORKSPACE/device_tree"
+          ls -la device/${{ inputs.DEVICE_PATH }}
 
-    - name: Building
-      run: |
-        cd ${GITHUB_WORKSPACE}/workspace
-        source build/envsetup.sh
-        lunch twrp_xaga-eng
-        mka vendorbootimage -j$(nproc --all)
 
-    - name: Upload Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: xaga_twrp-16.0
-        path: workspace/out/target/product/xaga/*.img
+      - name: Build recovery
+        run: |
+          source build/envsetup.sh
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export CCACHE_EXEC=$(command -v ccache)
+          export USE_CCACHE=1
+          export CCACHE_MAXSIZE=5G
+          # ckati overflows the default 8 MB stack on a tree this size.
+          ulimit -s unlimited
+          lunch ${{ inputs.LUNCH_TARGET }}
+          (while true; do echo "$(date +%T) building..."; free -h | sed -n 2p; sleep 30; done) &
+          TIP=$!
+          m ${{ inputs.BUILD_PARTITION }}image -j$(nproc)
+          kill $TIP || true
+
+      - name: Record image identity
+        run: |
+          IMG=out/target/product/${{ inputs.DEVICE_NAME }}/${{ inputs.BUILD_PARTITION }}.img
+          mkdir -p artifacts
+          cp "$IMG" "artifacts/recovery-${{ inputs.DEVICE_NAME }}-$(date +%Y%m%d-%H%M%S).img"
+          (cd artifacts && sha256sum *.img | tee SHA256SUMS)
+          printf '%s\n' 'CI build signed with a disposable key; this is not the tested TWRP release image.' > artifacts/CI_BUILD_NOTICE.txt
+
+      # Uploaded as a workflow artifact, not a public release. The ramdisk
+      # contains proprietary Xiaomi touch firmware, TFLite models and vendor
+      # libraries whose redistribution rights have not been established.
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: recovery-${{ inputs.DEVICE_NAME }}-ci-testkey
+          path: artifacts/
+          retention-days: 14
+          if-no-files-found: error
+
+
