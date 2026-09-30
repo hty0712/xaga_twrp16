@@ -16,9 +16,15 @@ repo sync -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
 git clone <本仓库地址> -b twrp-16.0_5.10.66 device/xiaomi/xaga
 
 source build/envsetup.sh
-lunch twrp_xaga-eng
+lunch twrp_xaga-bp2a-eng
 mka vendorbootimage -j$(nproc --all)
 ```
+
+> **lunch 写法（AOSP 16 变更）**：必须用 `<product>-<release>-<variant>` 三段式。
+> `lunch twrp_xaga-eng` 会报 `Invalid lunch combo`（旧的两段式只适用于 twrp-12.1 及更早）。
+> 等价写法：`lunch twrp_xaga`（release 默认 `bp2a`、variant 默认 `eng`）、
+> `lunch twrp_xaga bp2a eng`，或 `breakfast xaga`（TWRP 自带包装，
+> 展开为 `lunch twrp_xaga-bp2a-userdebug`）。
 
 产物是 `out/target/product/xaga/vendor_boot.img`：
 

@@ -16,4 +16,6 @@
 
 PRODUCT_MAKEFILES := $(LOCAL_DIR)/twrp_xaga.mk
 
-COMMON_LUNCH_CHOICES := twrp_xaga-eng
+# Android 16 (AOSP) 的 lunch 使用 <product>-<release>-<variant> 三段式：
+# release 必须是 release_config（TWRP 16 用 bp2a，见 vendor/twrp/vars/aosp_target_release）。
+COMMON_LUNCH_CHOICES := twrp_xaga-bp2a-eng

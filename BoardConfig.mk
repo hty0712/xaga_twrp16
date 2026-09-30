@@ -40,7 +40,7 @@ TARGET_2ND_CPU_ABI2 := armeabi
 TARGET_CPU_VARIANT := generic
 TARGET_CPU_VARIANT_RUNTIME := cortex-a55
 
-TARGET_USES_64_BIT_BINDER := true
+# TARGET_USES_64_BIT_BINDER 已在 Android 14 起弃用（所有设备默认 64 位 binder），此处不再设置
 
 TARGET_SUPPORTS_32_BIT_APPS := true
 TARGET_SUPPORTS_64_BIT_APPS := true
@@ -133,7 +133,8 @@ TARGET_USERIMAGES_USE_F2FS := true
 TARGET_SYSTEM_PROP += $(DEVICE_PATH)/system.prop
 
 # System as root
-BOARD_BUILD_SYSTEM_ROOT_IMAGE := false
+# BOARD_BUILD_SYSTEM_ROOT_IMAGE 在 AOSP 11 起已废弃、AOSP 16 中直接报错：
+# 所有设备都是 system-as-root，无需（也不能）再声明。
 
 # Screen density
 TARGET_SCREEN_DENSITY := 480
