@@ -104,8 +104,14 @@ BOARD_VENDOR_BOOTIMAGE_PARTITION_SIZE := 67108864
 BOARD_SUPER_PARTITION_SIZE := 9126805504
 BOARD_SUPER_PARTITION_GROUPS := main
 BOARD_MAIN_SIZE := 9122611200 # (BOARD_SUPER_PARTITION_SIZE - 4194304) 4MiB
-# Android 16 ROM 在 super 内新增了 system_ext / vendor_dlkm / odm_dlkm / mi_ext
-BOARD_MAIN_PARTITION_LIST := system system_ext product vendor odm vendor_dlkm odm_dlkm mi_ext
+# Android 16 ROM 在 super 内新增了 system_ext / vendor_dlkm / odm_dlkm / mi_ext，
+# 但 AOSP 16 的 soong fsgen 只支持一组固定的 super 子分区，白名单见
+# build/soong/filesystem/super_image.go，mi_ext 不在其中；而且本树没有任何模块
+# 产出 mi_ext 镜像（AOSP 没有 mi_ext image 类型），列在这里还会触发
+# "mi_ext image listed in partition groups, but its module was not specified"。
+# 本次只构建 vendor_boot（不会生成 super.img），因此这里不列入 mi_ext；
+# mi_ext 在 fstab / twrp.flags 中保留，运行时可正常挂载和刷写。
+BOARD_MAIN_PARTITION_LIST := system system_ext product vendor odm vendor_dlkm odm_dlkm
 
 TARGET_COPY_OUT_ODM := odm
 TARGET_COPY_OUT_PRODUCT := product

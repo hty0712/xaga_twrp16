@@ -30,6 +30,12 @@ cc_library_shared {
 
     shared_libs: [
         "liblog",
+        // boot_region_control.cpp / libfstab / libbootloader_message 都用到了
+        // android::base::*（ShouldLog/LogMessage/ReadFully/GetProperty/Split...）。
+        // AOSP 16 里 libboot_control 是把 libbase 静态链进自己、libfstab 只导出
+        // libbase 头文件，静态库不会把 libbase 符号带过来，所以这里必须显式链接。
+        // AOSP 参考实现 bootctrl.default 同样是 shared_libs: ["libbase"]。
+        "libbase",
         "libhidlbase",
         "libhardware",
         "libutils",
