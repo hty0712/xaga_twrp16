@@ -40,7 +40,7 @@ TARGET_2ND_CPU_ABI2 := armeabi
 TARGET_CPU_VARIANT := generic
 TARGET_CPU_VARIANT_RUNTIME := cortex-a55
 
-TARGET_USES_64_BIT_BINDER := true
+# TARGET_USES_64_BIT_BINDER 已在 Android 14 起弃用（所有设备默认 64 位 binder），此处不再设置
 
 TARGET_SUPPORTS_32_BIT_APPS := true
 TARGET_SUPPORTS_64_BIT_APPS := true
@@ -104,8 +104,14 @@ BOARD_VENDOR_BOOTIMAGE_PARTITION_SIZE := 67108864
 BOARD_SUPER_PARTITION_SIZE := 9126805504
 BOARD_SUPER_PARTITION_GROUPS := main
 BOARD_MAIN_SIZE := 9122611200 # (BOARD_SUPER_PARTITION_SIZE - 4194304) 4MiB
-# Android 16 ROM 在 super 内新增了 system_ext / vendor_dlkm / odm_dlkm / mi_ext
-BOARD_MAIN_PARTITION_LIST := system system_ext product vendor odm vendor_dlkm odm_dlkm mi_ext
+# Android 16 ROM 在 super 内新增了 system_ext / vendor_dlkm / odm_dlkm / mi_ext，
+# 但 AOSP 16 的 soong fsgen 只支持一组固定的 super 子分区，白名单见
+# build/soong/filesystem/super_image.go，mi_ext 不在其中；而且本树没有任何模块
+# 产出 mi_ext 镜像（AOSP 没有 mi_ext image 类型），列在这里还会触发
+# "mi_ext image listed in partition groups, but its module was not specified"。
+# 本次只构建 vendor_boot（不会生成 super.img），因此这里不列入 mi_ext；
+# mi_ext 在 fstab / twrp.flags 中保留，运行时可正常挂载和刷写。
+BOARD_MAIN_PARTITION_LIST := system system_ext product vendor odm vendor_dlkm odm_dlkm
 
 TARGET_COPY_OUT_ODM := odm
 TARGET_COPY_OUT_PRODUCT := product
@@ -133,7 +139,8 @@ TARGET_USERIMAGES_USE_F2FS := true
 TARGET_SYSTEM_PROP += $(DEVICE_PATH)/system.prop
 
 # System as root
-BOARD_BUILD_SYSTEM_ROOT_IMAGE := false
+# BOARD_BUILD_SYSTEM_ROOT_IMAGE 在 AOSP 11 起已废弃、AOSP 16 中直接报错：
+# 所有设备都是 system-as-root，无需（也不能）再声明。
 
 # Screen density
 TARGET_SCREEN_DENSITY := 480

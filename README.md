@@ -16,9 +16,15 @@ repo sync -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
 git clone <本仓库地址> -b twrp-16.0_5.10.66 device/xiaomi/xaga
 
 source build/envsetup.sh
-lunch twrp_xaga-eng
+lunch twrp_xaga-bp2a-eng
 mka vendorbootimage -j$(nproc --all)
 ```
+
+> **lunch 写法（AOSP 16 变更）**：必须用 `<product>-<release>-<variant>` 三段式。
+> `lunch twrp_xaga-eng` 会报 `Invalid lunch combo`（旧的两段式只适用于 twrp-12.1 及更早）。
+> 等价写法：`lunch twrp_xaga`（release 默认 `bp2a`、variant 默认 `eng`）、
+> `lunch twrp_xaga bp2a eng`，或 `breakfast xaga`（TWRP 自带包装，
+> 展开为 `lunch twrp_xaga-bp2a-userdebug`）。
 
 产物是 `out/target/product/xaga/vendor_boot.img`：
 
@@ -51,7 +57,7 @@ mka vendorbootimage -j$(nproc --all)
 | 项目 | 改动 |
 | --- | --- |
 | `BoardConfig.mk` | `PLATFORM_VERSION` 改为 TWRP16 约定的 `99.87.36`（A16 下 REL 代号会校验版本号），新增 `BOOT_SECURITY_PATCH`、`BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES` |
-| 动态分区 | `BOARD_MAIN_PARTITION_LIST` 增加 `system_ext` / `vendor_dlkm` / `odm_dlkm` / `mi_ext`（安卓 16 ROM 的 super 布局），并补充 erofs 文件系统类型 |
+| 动态分区 | `BOARD_MAIN_PARTITION_LIST` 增加 `system_ext` / `vendor_dlkm` / `odm_dlkm`（安卓 16 ROM 的 super 布局），并补充 erofs 文件系统类型。**`mi_ext` 不能列入**：AOSP 16 的 soong fsgen 只支持固定的 super 子分区白名单（`build/soong/filesystem/super_image.go`），且没有任何模块产出 mi_ext 镜像 |
 | `device.mk` | 新增 `PRODUCT_SOONG_NAMESPACES`（A16 下设备树内 `Android.bp` 模块必须显式声明命名空间）；`virtual_ab_ota.mk`、`emulated_storage.mk` 改用 `inherit-product-if-exists`；`AB_OTA_PARTITIONS` 补齐新分区；修正 `TARGET_RECOVERY_DEVICE_MODULES` 被 `:=` 覆盖的写法 |
 | `twrp_xaga.mk` | `aosp_base.mk`（A16 已移除）改为 `base.mk`，`gsi_keys.mk` 改为按存在继承 |
 | fstab | `first_stage_ramdisk/fstab.mt6895`、`system/etc/recovery.fstab` 按安卓 16 ROM 同步：新增 `mi_ext` / `system_ext` / `vendor_dlkm` / `odm_dlkm`，`/data` 补上 `compress_mode=user,compress_cache,atgc,age_extent_cache` |
