@@ -3,7 +3,9 @@ import /microtrust.rc
 on init
     setprop sys.usb.configfs 1
     setprop sys.usb.controller "11201000.usb0"
-    setprop sys.usb.ffs.aio_compat 1
+    # TWRP 的 MTP 服务只在非 compat（AIO）路径下写 functionfs 描述符，
+    # compat 路径不会写描述符，内核不会创建 ep1/ep2，MTP 无法启动。
+    setprop sys.usb.ffs.aio_compat 0
     export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
     setprop crypto.ready 1
 
