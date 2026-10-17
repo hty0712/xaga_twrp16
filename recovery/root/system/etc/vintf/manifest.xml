@@ -93,6 +93,25 @@
         <version>30</version>
         <version>31</version>
     </system-sdk>
+    <!-- ==== TWRP: BootControl HAL ====
+         update_engine_sideload 通过 libboot_control 请求
+         android.hardware.boot@1.0::IBootControl/default（再 cast 到 1.2）。
+         recovery 下 hwservicemanager 的 device manifest 取自本文件，缺少声明时
+         boot-hal-1-2 无法注册，A/B OTA 的 adb sideload 会在初始化 BootControl 时失败。 -->
+    <hal format="hidl">
+        <name>android.hardware.boot</name>
+        <transport>hwbinder</transport>
+        <version>1.0</version>
+        <version>1.1</version>
+        <version>1.2</version>
+        <interface>
+            <name>IBootControl</name>
+            <instance>default</instance>
+        </interface>
+        <fqname>@1.0::IBootControl/default</fqname>
+        <fqname>@1.1::IBootControl/default</fqname>
+        <fqname>@1.2::IBootControl/default</fqname>
+    </hal>
     <!-- ==== TWRP: AIDL HAL 声明 ====
          servicemanager 的 getRecoveryHalManifest() 在 recovery 下读取的是
          /system/etc/vintf/manifest.xml（+ /system/etc/vintf/manifest/ 片段），
