@@ -1,9 +1,8 @@
 # TWRP device tree for Redmi Note 11T Pro (xaga) —— twrp-16.0
 本 tree 同时支持 Redmi Note 11T Pro (xaga) 和 Redmi Note 11T pro+ (xagapro)
 
-> 当前分支已从 **twrp-12.1 移植到 TWRP 16（twrp-16.0，基于 Android 16 / AOSP android-16.0.0_r1）**，
-> 目标为工作区中的安卓 16 官方包 `Xaga_16.0.7_Release_26-5-19`（内核 5.10.226 GKI）。
-
+> 当前分支已从 **twrp-12.1 移植到 TWRP 16（twrp-16.0，基于 Android 16 / AOSP android-16.0.0_r1）**  
+> 本项目基于github.com/dimensity-twrp-dev/device_xiaomi_xaga-TWRP 使用DeepSeek-V4-Flash移植
 ## 编译
 
 TWRP 16.0 源码清单（`TWRP-Test` 组织的 AOSP 16 分支，内含 TWRP 自己的 recovery / build / vold 等仓库）：
@@ -13,7 +12,7 @@ repo init --depth=1 -u https://github.com/TWRP-Test/platform_manifest_twrp_aosp.
 repo sync -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
 
 # 放入设备树（本仓库）
-git clone <本仓库地址> -b twrp-16.0_5.10.66 device/xiaomi/xaga
+git clone https://github.com/hty0712/xaga_twrp16 -b twrp-16.0_5.10.66 device/xiaomi/xaga
 
 source build/envsetup.sh
 lunch twrp_xaga-bp2a-eng
@@ -47,10 +46,8 @@ mka vendorbootimage -j$(nproc --all)
 
 ## 适用范围 / 版本要求
 目前分支能引导版本:
-5.10.226 内核版本（安卓 16 的 xaga 官方包，GKI android12-5.10），即 `Xaga_16.0.7`。
+5.10.269 内核版本(最新系统)
 
-不能引导:
-5.10.81 内核版本，即之后将推送的开发版版本。
 
 ## 移植说明（twrp-12.1 → twrp-16.0）
 
