@@ -93,4 +93,30 @@
         <version>30</version>
         <version>31</version>
     </system-sdk>
+    <!-- ==== TWRP: AIDL HAL 声明 ====
+         servicemanager 的 getRecoveryHalManifest() 在 recovery 下读取的是
+         /system/etc/vintf/manifest.xml（+ /system/etc/vintf/manifest/ 片段），
+         不会读 /vendor/etc/vintf/manifest.xml。必须写在本文件里，AIDL 服务才能
+         addService；同时本文件也是 hwservicemanager 的 framework 清单，所以只能
+         写在这里（不能写进片段目录的 device 清单，否则 framework 清单解析失败）。 -->
+    <hal format="aidl">
+        <name>android.hardware.security.keymint</name>
+        <fqname>IKeyMintDevice/default</fqname>
+    </hal>
+    <hal format="aidl">
+        <name>android.hardware.security.keymint</name>
+        <fqname>IRemotelyProvisionedComponent/default</fqname>
+    </hal>
+    <hal format="aidl">
+        <name>android.hardware.security.secureclock</name>
+        <fqname>ISecureClock/default</fqname>
+    </hal>
+    <hal format="aidl">
+        <name>android.hardware.security.sharedsecret</name>
+        <fqname>ISharedSecret/default</fqname>
+    </hal>
+    <hal format="aidl" override="true">
+        <name>android.hardware.vibrator</name>
+        <fqname>IVibrator/vibratorfeature</fqname>
+    </hal>
 </manifest>
