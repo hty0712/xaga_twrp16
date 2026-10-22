@@ -91,6 +91,13 @@ service wait_for_keymaster /system/bin/wait_for_keymaster
     ioprio rt 0
     seclabel u:r:recovery:s0
 
+service vibratorfeature-hal-service /vendor/bin/hw/vendor.xiaomi.hardware.vibratorfeature.service
+    class hal
+    user root
+    group root system
+    setenv LD_PRELOAD /vendor/lib64/libthreadfix.so
+    seclabel u:r:recovery:s0
+
 service vendor.gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service
     interface android.hardware.gatekeeper@1.0::IGatekeeper default
     user root
@@ -129,6 +136,9 @@ on property:crypto.ready=0
     stop teei_daemon
     stop vendor.keymint-beanpod
     stop vendor.gatekeeper-1-0
+
+on property:twrp.modules.loaded=true
+    start vibratorfeature-hal-service
 
 on boot
     start health-hal-2-1
