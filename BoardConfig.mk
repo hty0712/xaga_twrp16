@@ -192,8 +192,10 @@ TW_INCLUDE_LIBRESETPROP :=true
 TW_INCLUDE_REPACKTOOLS := true
 
 # Haptic
-TW_SUPPORT_INPUT_AIDL_HAPTICS :=true
-TW_SUPPORT_INPUT_AIDL_HAPTICS_FQNAME := "IVibrator/vibratorfeature"
+# The Xiaomi vibratorfeature AIDL HAL aborts inside Thread::run with TWRP's
+# libutils, so TW_SUPPORT_INPUT_AIDL_HAPTICS is intentionally left disabled and
+# the awinic driver is driven through the standard /sys/class/leds/vibrator
+# sysfs interface instead (see init.recovery.mt6895.rc).
 
 # TWRP Configuration
 TW_FRAMERATE := 120
@@ -201,6 +203,7 @@ TW_THEME := portrait_hdpi
 TW_DEFAULT_LANGUAGE := zh_CN
 TW_INPUT_BLACKLIST := hbtp_vm
 TW_DEFAULT_BRIGHTNESS := 1000
+TW_BRIGHTNESS_PATH := "/sys/devices/platform/soc/soc:mtk_leds/leds/lcd-backlight/brightness"
 TW_DEVICE_VERSION := Redmi_Note_11T_Pro_twrp16
 TW_LOAD_VENDOR_MODULES := "haptic.ko"
 TW_CUSTOM_CPU_TEMP_PATH := /sys/class/thermal/thermal_zone54/temp
@@ -216,5 +219,3 @@ TW_HAS_USB_OTG := true
 # 优先加载 recovery ramdisk 中的预编译模块，并跳过 GKI 自带模块，避免与 ROM 的 vendor 模块冲突
 TW_LOAD_PREBUILT_MODULES_AT_FIRST := true
 TW_LOAD_VENDOR_MODULES_EXCLUDE_GKI := true
-# Android 16 的 AIDL 振动 HAL 关闭时需额外处理
-TW_SUPPORT_INPUT_AIDL_HAPTICS_FIX_OFF := true

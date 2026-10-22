@@ -9,6 +9,13 @@ on init
     export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
     setprop crypto.ready 1
 
+    # Expose the awinic haptic driver as the standard LED vibrator used by TWRP.
+    # The driver only appears once haptic.ko is loaded, so the target may not
+    # exist yet; TWRP re-checks the path on every vibrate request.
+    mount tmpfs tmpfs /sys/class/leds
+    symlink /sys/devices/platform/soc/soc:mtk_leds/leds/lcd-backlight /sys/class/leds/lcd-backlight
+    symlink /sys/bus/i2c/drivers/awinic_haptic/1-005a /sys/class/leds/vibrator
+
 on fs
     install_keyring
 
@@ -84,12 +91,6 @@ service wait_for_keymaster /system/bin/wait_for_keymaster
     ioprio rt 0
     seclabel u:r:recovery:s0
 
-service vibratorfeature-hal-service /vendor/bin/hw/vendor.xiaomi.hardware.vibratorfeature.service
-    class hal
-    user system
-    group system input
-    seclabel u:r:recovery:s0
-
 service vendor.gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service
     interface android.hardware.gatekeeper@1.0::IGatekeeper default
     user root
@@ -128,9 +129,6 @@ on property:crypto.ready=0
     stop teei_daemon
     stop vendor.keymint-beanpod
     stop vendor.gatekeeper-1-0
-
-on property:twrp.modules.loaded=true
-    start vibratorfeature-hal-service
 
 on boot
     start health-hal-2-1
