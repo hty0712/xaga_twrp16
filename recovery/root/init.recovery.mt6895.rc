@@ -138,6 +138,9 @@ on property:crypto.ready=0
     stop vendor.gatekeeper-1-0
 
 on property:twrp.modules.loaded=true
+    # The property is set while the module loader is still running; wait for
+    # the awinic driver before the HAL probes /sys/class/leds/vibrator.
+    wait /sys/bus/i2c/drivers/awinic_haptic/1-005a/activate 5
     start vibratorfeature-hal-service
 
 on boot
