@@ -91,11 +91,10 @@ service wait_for_keymaster /system/bin/wait_for_keymaster
     ioprio rt 0
     seclabel u:r:recovery:s0
 
-service vibratorfeature-hal-service /vendor/bin/hw/vendor.xiaomi.hardware.vibratorfeature.service
+service vibratorfeature-hal-service /system/bin/sh /vendor/bin/vibrator-hal.sh
     class hal
     user root
     group root system
-    setenv LD_PRELOAD /vendor/lib64/libthreadfix.so
     seclabel u:r:recovery:s0
 
 service vendor.gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service
@@ -138,9 +137,6 @@ on property:crypto.ready=0
     stop vendor.gatekeeper-1-0
 
 on property:twrp.modules.loaded=true
-    # The property is set while the module loader is still running; wait for
-    # the awinic driver before the HAL probes /sys/class/leds/vibrator.
-    wait /sys/bus/i2c/drivers/awinic_haptic/1-005a/activate 5
     start vibratorfeature-hal-service
 
 on boot
