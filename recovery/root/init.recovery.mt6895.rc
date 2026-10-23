@@ -9,9 +9,9 @@ on init
     export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
     setprop crypto.ready 1
 
-    # Expose the awinic haptic driver as the standard LED vibrator used by TWRP.
-    # The driver only appears once haptic.ko is loaded, so the target may not
-    # exist yet; TWRP re-checks the path on every vibrate request.
+    # Expose the awinic haptic driver as the standard LED vibrator used by TWRP
+    # and by the Xiaomi HAL's LedVibratorDevice. The driver only appears once
+    # haptic.ko is loaded, so the target may not exist yet.
     mount tmpfs tmpfs /sys/class/leds
     symlink /sys/devices/platform/soc/soc:mtk_leds/leds/lcd-backlight /sys/class/leds/lcd-backlight
     symlink /sys/bus/i2c/drivers/awinic_haptic/1-005a /sys/class/leds/vibrator
