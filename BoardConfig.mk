@@ -192,14 +192,15 @@ TW_INCLUDE_LIBRESETPROP :=true
 TW_INCLUDE_REPACKTOOLS := true
 
 # Haptic
-# The Xiaomi vibratorfeature AIDL HAL creates a DynamicEffectThread with new
-# and calls Thread::run(); TWRP's libutils rejects that because the RefBase is
-# not owned yet. libthreadfix.so pre-owns the object before calling the
-# original Thread::run(), so the HAL can register and drive the awinic haptic.
-# libaachaptics.so is intentionally not shipped: its dynamic effect path plays
-# the custom_wave effect (197), which is not perceptible, while without it the
-# HAL uses the plain LedVibratorDevice (/sys/class/leds/vibrator/activate).
+# TWRP talks to the Xiaomi vibratorfeature AIDL HAL, which drives the awinic
+# haptic through /sys/class/leds/vibrator. Two problems had to be worked around:
+#   * the HAL creates a DynamicEffectThread and calls Thread::run() on it, which
+#     TWRP's libutils rejects (RefBase not owned yet) - libthreadfix.so pre-owns
+#     the object before forwarding to the real Thread::run();
+#   * HAL probing leaves the driver in RTP mode with state=1, so every later
+#     playback is a no-op - the wrapper clears it after startup.
 # See recovery/root/vendor/bin/vibrator-hal.sh and init.recovery.mt6895.rc.
+# TW_SUPPORT_INPUT_AIDL_HAPTICS_FIX_OFF makes TWRP call off() after the timeout.
 TW_SUPPORT_INPUT_AIDL_HAPTICS := true
 TW_SUPPORT_INPUT_AIDL_HAPTICS_FQNAME := "IVibrator/vibratorfeature"
 TW_SUPPORT_INPUT_AIDL_HAPTICS_FIX_OFF := true

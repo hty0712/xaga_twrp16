@@ -61,9 +61,10 @@ mka vendorbootimage -j$(nproc --all)
 | `twrp.flags` | 新增 `super` / `cust` / `mcf_ota` / `gpueb` / `vcp` / `apusys` / `ccu` / `mvpu_algo` / `odmdtbo` 等可刷写分区；修正 `nvdata`/`nvcfg`/`protect_f`/`protect_s` 的设备路径与 `sspm_2`、`md1img` 的显示名 |
 | 加密 | 新增 `TW_USE_FSCRYPT_POLICY := 2`，与 ROM 的 `fileencryption=...:v2+inlinecrypt_optimized` 一致 |
 | 模块加载 | 新增 `TW_LOAD_PREBUILT_MODULES_AT_FIRST`、`TW_LOAD_VENDOR_MODULES_EXCLUDE_GKI`、`TW_SUPPORT_INPUT_AIDL_HAPTICS_FIX_OFF` |
+| 振动 | 用 `recovery/root/vendor/bin/vibrator-hal.sh` 启动小米振动 HAL：`libthreadfix.so` 修复 `Thread::run` 崩溃，HAL 就绪后复位 awinic 驱动的 `activate/activate_mode/effect_id`（HAL 探测会残留 RTP 模式与 state=1，导致后续振动全部无效） |
 | CI | 新增 `.github/workflows/Make twrp-16.0.yml` |
 
-仍需真机验证的点：解密（fscrypt v2 + 元数据加密）、振动、OTG，以及 `TW_CUSTOM_CPU_TEMP_PATH`
+仍需真机验证的点：解密（fscrypt v2 + 元数据加密）、OTG，以及 `TW_CUSTOM_CPU_TEMP_PATH`
 （`thermal_zone54` 在安卓 16 内核中的编号可能变化）。
 
 ===================================================================================<br>
