@@ -17,7 +17,7 @@
 /misc               emmc      /dev/block/by-name/misc                                               flags=display="misc";backup=1;flashimg=1
 /para               emmc      /dev/block/by-name/para                                               flags=display="para"
 
-/persist            ext4      /dev/block/by-name/persist                                            flags=display="persist"
+/mnt/vendor/persist ext4      /dev/block/by-name/persist                                            flags=display="persist"
 /persist_image      emmc      /dev/block/by-name/persist                                            flags=display="persist";backup=1;flashimg=1
 
 /rescue             ext4      /dev/block/by-name/rescue                                             flags=display="rescue"
