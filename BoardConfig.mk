@@ -86,6 +86,15 @@ BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_BOOT_HEADER_VERSION)
 BOARD_MKBOOTIMG_ARGS += --dtb_offset $(BOARD_DTB_OFFSET)
 
 BOARD_KERNEL_SEPARATED_DTBO := true
+# 本机 LK 把 boot ramdisk + vendor_boot ramdisk 首尾拼成一个 initrd 交给内核，
+# 再整体对照 64MiB 静态缓冲区检查 (LK_RAMDISK_SIZE=0x4000000，
+# 断言见 app/mt_boot/mt_boot.c:775)。
+# 注意：内核只按“第一个成员”的 magic 选解压器，而原厂 boot.img 的 ramdisk 是
+# LZ4，所以 vendor ramdisk 必须同样用 LZ4。改成 gzip 后内核 LZ4 解压器读到
+# gzip 数据直接失败 -> initramfs 不完整 -> 没有 /init，开机即死（表现为
+# 静默重启 + AP Watchdog，且 AEE 抓不到内核异常）。
+# 体积问题改为删掉 TWRP 用不到的指纹 TA 解决（见 vendor/thh/ta）：
+# 保留 modules 与其余 TA 后 LZ4 = 58.2MB，加 boot ramdisk 共 59.5MB < 64MB。
 BOARD_RAMDISK_USE_LZ4 := true
 TARGET_NO_KERNEL := true
 
