@@ -17,7 +17,10 @@
 /misc               emmc      /dev/block/by-name/misc                                               flags=display="misc";backup=1;flashimg=1
 /para               emmc      /dev/block/by-name/para                                               flags=display="para"
 
-/mnt/vendor/persist ext4      /dev/block/by-name/persist                                            flags=display="persist"
+# persist 由 init（init.recovery.mt6895.rc 的 on fs）挂载到 /mnt/vendor/persist，
+# 不能在这里再声明成可挂载分区：TWRP 的 Process_Fstab 处理 "/mnt/vendor/persist"
+# 时会走 MountPersistRootIfNeeded()，挂载后立刻 Unmount()，把 init 挂好的 persist
+# 卸载掉，设置就又回到 tmpfs 了。备份/刷写请用下面的 /persist_image（整分区镜像）。
 /persist_image      emmc      /dev/block/by-name/persist                                            flags=display="persist";backup=1;flashimg=1
 
 /rescue             ext4      /dev/block/by-name/rescue                                             flags=display="rescue"

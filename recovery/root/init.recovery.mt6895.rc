@@ -19,6 +19,15 @@ on init
 on fs
     install_keyring
 
+    # TWRP 把设置保存在 /mnt/vendor/persist/TWRP/.twrp_settings（variables.h 里
+    # TW_PERSIST_DIR 写死）。但 TWRP 的按路径查找分区（TWFunc::GetRootPath）只保留
+    # 路径第一级，"/mnt/vendor/persist/TWRP" 会被截成 "/mnt"，所以它自己永远挂不上
+    # 这个嵌套挂载点，读写设置会落到 /mnt 的 tmpfs 上，重启后即丢失。
+    # 在 TWRP 启动（on boot）之前由 init 把 persist 挂好。
+    mkdir /mnt/vendor 0755 root system
+    mkdir /mnt/vendor/persist 0777 root root
+    mount ext4 /dev/block/by-name/persist /mnt/vendor/persist noatime nosuid nodev wait
+
 # We need vold early for metadata encryption
 on early-fs
     start vold

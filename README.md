@@ -64,6 +64,24 @@ mka vendorbootimage -j$(nproc --all)
 | 振动 | 用 `recovery/root/vendor/bin/vibrator-hal.sh` 启动小米振动 HAL：`libthreadfix.so` 修复 `Thread::run` 崩溃，HAL 就绪后复位 awinic 驱动的 `activate/activate_mode/effect_id`（HAL 探测会残留 RTP 模式与 state=1，导致后续振动全部无效） |
 | CI | 新增 `.github/workflows/Make twrp-16.0.yml` |
 
+### TWRP 设置保存（persist）
+
+TWRP 16（twrp-16.0）把设置文件写死在 `TW_PERSIST_DIR = /mnt/vendor/persist/TWRP`
+（`bootable/recovery/variables.h`），而 `TWFunc::GetRootPath()` 只会保留路径的第一级，
+`/mnt/vendor/persist/TWRP` 被截成 `/mnt`，所以 TWRP 的 `MountByPath()` / `FindPartitionByPath()`
+永远找不到这个嵌套挂载点。结果是：persist 从没被挂载，设置被写进 `/mnt` 的 tmpfs，
+重启后直接消失（`twrp mount /mnt/vendor/persist` 会报“找不到分区路径 /mnt”，可直接复现）。
+
+另外 `TWPartition::MountPersistRootIfNeeded()`（`partition.cpp`，处理 twrp.flags 中
+`/mnt/vendor/persist` 那一行时调用）会“挂载后立刻卸载”，所以即使 init 事先挂好 persist，
+只要 twrp.flags 里还留着该条目也会被它卸掉。
+
+因此（不改 TWRP 源码的前提下）：
+
+- `init.recovery.mt6895.rc` 在 `on fs` 里把 persist 挂到 `/mnt/vendor/persist`（早于 TWRP 启动）；
+- `twrp.flags` **不能**再把 `/mnt/vendor/persist` 声明为可挂载分区，persist 的备份/刷写改用
+  `/persist_image`（`emmc`，整分区镜像）。
+
 仍需真机验证的点：解密（fscrypt v2 + 元数据加密）、OTG，以及 `TW_CUSTOM_CPU_TEMP_PATH`
 （`thermal_zone54` 在安卓 16 内核中的编号可能变化）。
 
